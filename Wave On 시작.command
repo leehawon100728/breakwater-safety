@@ -27,10 +27,14 @@ export AI_CONFIG="$OUT/config_auto.json" PYTHONDONTWRITEBYTECODE=1
 echo "모형을 비추는 웹캠을 찾는 중... (카메라 접근 창이 뜨면 '허용')"
 "$PY" - <<'PY' || fail "모형이 보이는 카메라가 없습니다. 웹캠 연결과 방향을 확인하고, 시스템 설정 > 개인정보 보호 > 카메라에서 터미널을 허용하세요."
 import json, os, sys, time, cv2
-from camera import try_open
+from camera import try_open, mac_camera_names
+names = mac_camera_names()
 found = []
 for attempt in range(3):   # 처음 실행은 권한 허용 전이라 실패할 수 있음
     for i in range(5):
+        # 맥북 내장·아이폰 연속성 카메라는 모형을 비추는 웹캠이 아니므로 이름으로 제외
+        if i < len(names) and any(k in names[i] for k in ("MacBook", "iPhone", "iphone")):
+            continue
         cap, info = try_open(i, 1280, 720, timeout=4)
         if not cap:
             continue
